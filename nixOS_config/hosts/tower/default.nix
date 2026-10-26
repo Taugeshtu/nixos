@@ -77,6 +77,22 @@
   services.power-profiles-daemon.enable = true;
   systemd.services.nix-daemon.environment.TMPDIR = "/cache/tmp";
 
+  # --- Local SearXNG for Brog / Bondage ---
+  services.searx = {
+    enable = true;
+    settings = {
+      server = {
+        bind_address = "127.0.0.1";
+        port = 8888;
+        secret_key = "tower-local-searxng-secret-key";
+        limiter = false;
+      };
+      search = {
+        formats = [ "html" "json" ];
+      };
+    };
+  };
+
   # --- Streaming & Remote Display (Sunshine Host) ---
   users.users.tau.linger = true;
   services.sunshine = {
