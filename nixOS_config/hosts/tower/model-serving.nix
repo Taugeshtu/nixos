@@ -1,7 +1,7 @@
 { config, pkgs, lib, inputs, ... }:
 
 {
-  systemd.services.ram_vii-deepseek = {
+  systemd.services."model-deepseekv4f-ram_vii" = {
     description = "Llama.cpp Server - DeepSeek V4 Flash Vision (Consultant)";
     after = [ "network.target" ];
     unitConfig = {
@@ -24,7 +24,9 @@
         "-dev" "Vulkan0"
         "-ngl" "99"
         "-cmoe"
-        "-c" "524288" # 512k context verified with FP16 cache (leaves 1.77GB free on VII > 1.5GB headroom)
+        "-np" "2"
+        "-no-kvu"
+        "-c" "524288" # 2 slots x 256k context with FP16 cache (total 512k tokens, 14.0GB VRAM, 3.1GB free headroom)
         "-ctk" "f16"
         "-ctv" "f16"
         "-nr"
@@ -38,7 +40,7 @@
   };
 
   # RAM + Tesla V100 (VII 100% Free) - MoE in RAM, Attention on V100, 11.3 t/s generation, FP16 KV cache, 512k-1M context
-  systemd.services.ram_v100-deepseek = {
+  systemd.services."model-deepseekv4f-ram_v100" = {
     description = "Llama.cpp Server - DeepSeek V4 Flash Vision (RAM + Tesla V100, VII Free)";
     after = [ "network.target" "nvidia-persistenced.service" ];
     wants = [ "nvidia-persistenced.service" ];
@@ -76,7 +78,7 @@
   };
 
   # Swift-Qwen3.8-27B (NVFP4) sm_70 NInfer Engine - high-throughput workhorse on V100
-  systemd.services.v100-ninfer-qwen = {
+  systemd.services."model-swift3.8-ninfer" = {
     description = "NInfer Server - Swift-Qwen 3.8 27B NVFP4 (sm_70 Workhorse)";
     after = [ "network.target" "nvidia-persistenced.service" ];
     wants = [ "nvidia-persistenced.service" ];
@@ -109,7 +111,7 @@
   };
 
   # Swift-Qwen3.8-27B (Q6_K) dormant fallback workhorse on V100
-  systemd.services.v100-llama-qwen = {
+  systemd.services."model-swift3.8-v100_llama" = {
     description = "Llama.cpp Server - Swift-Qwen 3.8 27B Q6_K (Fallback Workhorse)";
     after = [ "network.target" "nvidia-persistenced.service" ];
     wants = [ "nvidia-persistenced.service" ];
@@ -141,7 +143,7 @@
   };
 
   # Original Qwen 3.8 27B (Q5_K_XL) - dormant backup
-  systemd.services.v100-qwen-og = {
+  systemd.services."model-qwen3.8og-v100" = {
     description = "Llama.cpp Server - Original Qwen 3.8 27B Q5_K_XL (Dormant Backup)";
     after = [ "network.target" "nvidia-persistenced.service" ];
     wants = [ "nvidia-persistenced.service" ];
@@ -170,7 +172,7 @@
   };
 
   # MiniCPM5-2B (Q4_K_M + DSpark) on Radeon VII - dormant option
-  systemd.services.vii-minicpm = {
+  systemd.services."model-minicpm5-vii" = {
     description = "Llama.cpp Server - MiniCPM5 2B Q4_K_M + DSpark (Dormant Option)";
     after = [ "network.target" ];
     unitConfig = {
@@ -198,4 +200,16 @@
       ];
     };
   };
+
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" &&
+          subject.isInGroup("users")) {
+        var unit = action.lookup("unit");
+        if (unit && unit.startsWith("model-")) {
+          return polkit.Result.YES;
+        }
+      }
+    });
+  '';
 }
