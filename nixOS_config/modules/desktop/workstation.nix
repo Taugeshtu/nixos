@@ -4,6 +4,7 @@
 {
   imports = [
     ./gitfiend.nix
+    ./orbis-reframe.nix
   ];
 
   home-manager.users.tau = { ... }: {
