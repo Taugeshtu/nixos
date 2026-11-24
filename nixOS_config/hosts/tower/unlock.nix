@@ -101,6 +101,12 @@ let
     # 7. Start tau's headless niri & sunshine
     echo "Starting headless niri session for tau..."
     ${pkgs.systemd}/bin/systemctl --user -M tau@ start niri.service || true
+
+    # 8. Start reverse ssh tunnel to orbital
+    echo "Starting brog-tunnel service..."
+    ${pkgs.systemd}/bin/systemctl restart brog-tunnel.service || true
+
+    mutagen sync resume --all
   '';
 in
 {

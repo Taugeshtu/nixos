@@ -67,6 +67,9 @@ let
       ${pkgs.util-linux}/bin/swapon --priority 10 /cache/swapfile 2>/dev/null || true
     fi
 
+    # 7. Restart sops-nix to decrypt user secrets into memory now that vault is mounted
+    ${pkgs.systemd}/bin/systemctl --user -M tau@ restart sops-nix.service || true
+
     echo "=== Vault unlocked and mounted successfully ==="
   '';
 in

@@ -98,8 +98,8 @@ let
     for_window [app_id="(?i).*niri.*"] move to workspace 2, fullscreen enable, shortcuts_inhibitor enable
     for_window [app_id="(?i).*moonlight.*"] move to workspace 3, fullscreen enable, shortcuts_inhibitor enable
 
-    # Launch dashboard on Monitor 1 (vertical, DP-4) with tau's foot & htop theme
-    exec ${pkgs.coreutils}/bin/env XDG_CONFIG_HOME=${kioskConfigDir} ${pkgs.foot}/bin/foot --app-id=kiosk-dashboard ${pkgs.htop}/bin/htop
+    # Launch dashboard on Monitor 1 (vertical, DP-4) with tau's foot & htop theme (10Hz refresh)
+    exec ${pkgs.coreutils}/bin/env XDG_CONFIG_HOME=${kioskConfigDir} ${pkgs.foot}/bin/foot --app-id=kiosk-dashboard ${pkgs.htop}/bin/htop -d 1
 
     # Launch strikeface in foot on Monitor 2 (horizontal, DP-5)
     exec ${pkgs.foot}/bin/foot --app-id=greeter-term --override=pad=30x30 /run/wrappers/bin/strikeface --user tau --loop --session ${towerSession}/bin/tower-session
