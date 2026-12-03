@@ -87,6 +87,19 @@
   # Allow non-root podman containers to bind directly to ports 80 and 443
   boot.kernel.sysctl."net.ipv4.ip_unprivileged_port_start" = 80;
 
+  systemd.tmpfiles.rules = [
+    "d /srv/tau.games 0755 tau users -"
+  ];
+
+  virtualisation.oci-containers = {
+    backend = "podman";
+    containers.tau-website = {
+      image = "docker.io/library/caddy:alpine";
+      ports = [ "127.0.0.1:8080:80" ];
+      volumes = [ "/srv/tau.games:/usr/share/caddy:ro" ];
+    };
+  };
+
   # --- Native Caddy Reverse Proxy ---
   services.caddy = {
     enable = true;
