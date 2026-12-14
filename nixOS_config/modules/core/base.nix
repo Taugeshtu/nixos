@@ -62,6 +62,7 @@
     micro git htop tmux
     ripgrep bat fd wget curl
     pciutils usbutils lshw
+    exfatprogs ntfs3g
     file unzip zip nodejs tree
     (python3.withPackages (ps: with ps; [ pillow numpy ]))
     glib

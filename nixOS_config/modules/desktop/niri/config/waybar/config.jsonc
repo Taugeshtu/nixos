@@ -217,8 +217,9 @@
 		}
     },
     "custom/battery-conservation": {
-        "exec": "cat /sys/class/power_supply/BAT0/extensions/ideapad_laptop/conservation_mode | grep -q 1 && echo '🔋' || echo '⚡'",
+        "exec": "grep -q '\\[Long_Life\\]' /sys/class/power_supply/BAT0/charge_types && echo '🔋' || echo '⚡'",
         "interval": 100,
+        "signal": 8,
         "on-click": "~/.config/waybar/scripts/toggle-conservation.sh",
         "tooltip": false
     },

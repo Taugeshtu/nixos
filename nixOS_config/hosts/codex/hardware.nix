@@ -20,11 +20,11 @@
   hardware.uinput.enable = true;
   services.udev.extraRules = ''
     ACTION!="remove", ATTRS{name}=="ELAN2841:00 04F3:31AD Touchpad", SUBSYSTEM=="input", TAG+="uaccess"
-    ACTION!="remove", SUBSYSTEM=="power_supply", ATTR{extensions/ideapad_laptop/conservation_mode}=="*", MODE="0664", GROUP="wheel"
+    ACTION!="remove", SUBSYSTEM=="power_supply", KERNEL=="BAT0", RUN+="${pkgs.coreutils}/bin/chgrp wheel /sys%p/charge_types", RUN+="${pkgs.coreutils}/bin/chmod 0664 /sys%p/charge_types"
   '';
 
   systemd.tmpfiles.rules = [
-    "z /sys/class/power_supply/BAT0/extensions/ideapad_laptop/conservation_mode 0664 root wheel - -"
+    "z /sys/class/power_supply/BAT0/charge_types 0664 root wheel - -"
   ];
 
 
