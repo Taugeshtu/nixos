@@ -98,7 +98,6 @@ in
     home.file.".local/bin/strip_to_audio" = { source = ./niri/bin/strip_to_audio; executable = true; };
     home.file.".local/bin/adb_pull_camera" = { source = ./niri/bin/adb_pull_camera; executable = true; };
     home.file.".local/bin/deduplicate" = { source = ./niri/bin/deduplicate; executable = true; };
-    home.file.".local/bin/to-ingress" = { source = ./niri/bin/to-ingress; executable = true; };
 
     # Desktop entries
     xdg.desktopEntries.purse-niri = {
