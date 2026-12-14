@@ -171,6 +171,37 @@
     };
   };
 
+  # Qwen3.8-27B-Turbo (IQ3_M) on Tesla V100 - lightweight workhorse
+  systemd.services."model-qwen3.8turbo-v100" = {
+    description = "Llama.cpp Server - Qwen 3.8 27B Turbo IQ3_M (V100 Workhorse)";
+    after = [ "network.target" "nvidia-persistenced.service" ];
+    wants = [ "nvidia-persistenced.service" ];
+    unitConfig = {
+      ConditionPathExists = "/cache/models";
+    };
+
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
+        "-m" "/cache/models/Qwen3.8-27B-Turbo-IQ3_M.gguf"
+        "--host" "0.0.0.0"
+        "--port" "8081"
+        "-dev" "Vulkan1"
+        "-ngl" "99"
+        "-c" "220000"
+        "-ctk" "q8_0"
+        "-ctv" "q8_0"
+        "-t" "24"
+        "--no-warmup"
+        "--alias" "qwen-turbo"
+      ];
+    };
+  };
+
   # MiniCPM5-2B (Q4_K_M + DSpark) on Radeon VII - dormant option
   systemd.services."model-minicpm5-vii" = {
     description = "Llama.cpp Server - MiniCPM5 2B Q4_K_M + DSpark (Dormant Option)";
