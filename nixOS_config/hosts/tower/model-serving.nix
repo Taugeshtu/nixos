@@ -232,6 +232,169 @@
     };
   };
 
+  # Qwen4-35B-A3B (Q4_K_M + Vision + MTP) on Tesla V100
+  systemd.services."model-qwen4-v100" = {
+    description = "Llama.cpp Server - Qwen4 35B A3B Q4_K_M + Vision + MTP (V100)";
+    after = [ "network.target" "nvidia-persistenced.service" ];
+    wants = [ "nvidia-persistenced.service" ];
+    unitConfig = {
+      ConditionPathExists = "/cache/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-uncensored-Q4_K_M.gguf";
+    };
+
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
+        "-m" "/cache/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-uncensored-Q4_K_M.gguf"
+        "--mmproj" "/cache/models/qwen4-35b-a3b-uncensored/mmproj-BF16.gguf"
+        "-md" "/cache/models/qwen4-35b-a3b-uncensored/mtp-Qwen4-35B-A3B-uncensored-Q8_0.gguf"
+        "--spec-type" "draft-mtp"
+        "--host" "0.0.0.0"
+        "--port" "8081"
+        "-dev" "Vulkan1"
+        "-ngl" "99"
+        "-devd" "Vulkan1"
+        "-ngld" "99"
+        "-lzm" "auto"
+        "-c" "262144" # 256k context, q4_0 KV (Qwen4 native KV precision). If OOM on start, back off to 196608.
+        "-ctk" "q4_0"
+        "-ctv" "q4_0"
+        "-t" "24"
+        "--no-warmup"
+        "--alias" "qwen4"
+      ];
+    };
+  };
+
+  # Qwen4-35B-A3B-Unbound (Q4_K_M + Vision + MTP) on Tesla V100
+  systemd.services."model-qwen4-unbound-v100" = {
+    description = "Llama.cpp Server - Qwen4 35B A3B Unbound Q4_K_M + Vision + MTP (V100)";
+    after = [ "network.target" "nvidia-persistenced.service" ];
+    wants = [ "nvidia-persistenced.service" ];
+    unitConfig = {
+      ConditionPathExists = "/cache/models/qwen4-35b-a3b-unbound/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf";
+    };
+
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
+        "-m" "/cache/models/qwen4-35b-a3b-unbound/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf"
+        "--mmproj" "/cache/models/qwen4-35b-a3b-unbound/mmproj-BF16.gguf"
+        "-md" "/cache/models/qwen4-35b-a3b-unbound/MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf"
+        "--spec-type" "draft-mtp"
+        "--host" "0.0.0.0"
+        "--port" "8081"
+        "-dev" "Vulkan1"
+        "-ngl" "99"
+        "-devd" "Vulkan1"
+        "-ngld" "99"
+        "-lzm" "auto"
+        "-c" "262144" # 256k context, q4_0 KV (Qwen4 native KV precision). If OOM on start, back off to 196608.
+        "-ctk" "q4_0"
+        "-ctv" "q4_0"
+        "-t" "24"
+        "--no-warmup"
+        "--alias" "qwen4-unbound"
+      ];
+    };
+  };
+
+  # NemoChonk-Nano-95B-A7B (UD-Q8_K_XL + Vision + MTP) on RAM + Tesla V100 (300k ctx, 11GB GPU MoE cache)
+  systemd.services."model-nemochonk-ram_v100" = {
+    description = "Llama.cpp Server - NemoChonk Nano 95B A7B UD-Q8_K_XL (RAM + Tesla V100)";
+    after = [ "network.target" "nvidia-persistenced.service" ];
+    wants = [ "nvidia-persistenced.service" ];
+    unitConfig = {
+      ConditionPathExists = "/cache/models/nemochonk-nano-95b-a7b/UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf";
+    };
+
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      LimitMEMLOCK = "infinity";
+      MemoryMax = "115G";
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
+        "-m" "/cache/models/nemochonk-nano-95b-a7b/UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf"
+        "--mmproj" "/cache/models/nemochonk-nano-95b-a7b/mmproj-BF16.gguf"
+        "-md" "/cache/models/nemochonk-nano-95b-a7b/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf"
+        "--spec-type" "draft-mtp"
+        "--host" "0.0.0.0"
+        "--port" "8081"
+        "-dev" "Vulkan1"
+        "-ngl" "99"
+        "-devd" "Vulkan1"
+        "-ngld" "99"
+        "-cmoe"
+        "-nr"
+        "--moe-cache-mib" "11000"
+        "--moe-cache-cpu-share" "0.5"
+        "-ub" "2048"
+        "-np" "1"
+        "-c" "307200" # 300k context, q8_0 KV (31.1 GiB used / 1.4 GiB free on V100)
+        "-ctk" "q8_0"
+        "-ctv" "q8_0"
+        "-t" "24"
+        "--cpu-range" "0-23"
+        "--cpu-strict" "1"
+        "--no-warmup"
+        "--alias" "nemochonk"
+      ];
+    };
+  };
+
+  # NemoChonk-Nano-95B-A7B (UD-Q8_K_XL + CPU Vision + MTP) on RAM + Radeon VII (300k ctx, V100 Free)
+  systemd.services."model-nemochonk-ram_vii" = {
+    description = "Llama.cpp Server - NemoChonk Nano 95B A7B UD-Q8_K_XL (RAM + Radeon VII, V100 Free)";
+    after = [ "network.target" ];
+    unitConfig = {
+      ConditionPathExists = "/cache/models/nemochonk-nano-95b-a7b/UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf";
+    };
+
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      LimitMEMLOCK = "infinity";
+      MemoryMax = "115G";
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
+        "-m" "/cache/models/nemochonk-nano-95b-a7b/UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf"
+        "--mmproj" "/cache/models/nemochonk-nano-95b-a7b/mmproj-BF16.gguf"
+        "--no-mmproj-offload"
+        "-md" "/cache/models/nemochonk-nano-95b-a7b/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf"
+        "--spec-type" "draft-mtp"
+        "--host" "0.0.0.0"
+        "--port" "8080"
+        "-dev" "Vulkan0"
+        "-ngl" "99"
+        "-devd" "Vulkan0"
+        "-ngld" "99"
+        "-cmoe"
+        "-nr"
+        "-np" "1"
+        "-c" "307200" # 300k context, q8_0 KV (14.6 GiB used / 1.8 GiB free on VII)
+        "-ctk" "q8_0"
+        "-ctv" "q8_0"
+        "-t" "24"
+        "--cpu-range" "0-23"
+        "--cpu-strict" "1"
+        "--no-warmup"
+        "--alias" "nemochonk"
+      ];
+    };
+  };
+
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
       if (action.id == "org.freedesktop.systemd1.manage-units" &&

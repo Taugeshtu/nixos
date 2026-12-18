@@ -111,26 +111,47 @@
     pkgs.python3Packages.huggingface-hub
   ];
 
-  # --- AI Inference: Pin llama.cpp to b10952 (DeepSeek-V4 Vision & Vulkan support) ---
+  # --- AI Inference: Pin llama.cpp to master 630552ef (Mistral 5 / NemoChonk + MoE GPU cache & pipelined O_DIRECT SSD offloading) ---
   nixpkgs.overlays = [
     (final: prev: {
-      llama-cpp-vulkan = prev.llama-cpp-vulkan.overrideAttrs (old: {
-        version = "b10952";
-        src = fetchTarball {
-          url = "https://github.com/ggml-org/llama.cpp/archive/refs/tags/b10952.tar.gz";
-          sha256 = "sha256-WWXcqOl5Ao++fsUunYQAm9TJRlaodmz79gCEeUgH7rw=";
-        };
-        nativeBuildInputs = prev.lib.filter (
-          p: !(prev.lib.hasInfix "node" (p.name or "")) && !(prev.lib.hasInfix "npm" (p.name or ""))
-        ) (old.nativeBuildInputs or []);
-        cmakeFlags = (old.cmakeFlags or []) ++ [
-          "-DLLAMA_SERVER_BUILD_FRONTEND=OFF"
-          "-DLLAMA_BUILD_NUMBER=10952"
-        ];
-        preConfigure = "";
-        npmDeps = null;
-        postPatch = "";
-      });
+      llama-cpp-vulkan = prev.llama-cpp-vulkan.overrideAttrs (old:
+        let
+          src = fetchTarball {
+            url = "https://github.com/ggml-org/llama.cpp/archive/630552ef9d2c990b88a8fd75d34595082f6970ea.tar.gz";
+            sha256 = "sha256-l2LdWWTCviX/+8+xVJp9Ud5x7Yn12y2PPYeWdWTdy90=";
+          };
+          shadercArchives = prev.lib.mapAttrs (_: s: prev.fetchurl s) (
+            prev.lib.importJSON "${src}/ggml/src/ggml-vulkan/cmake/shaderc/sources.json"
+          );
+          shadercSources = prev.runCommand "ggml-vulkan-shaderc-sources" { } ''
+            unpack() { mkdir -p "$2"; tar -xzf "$1" --strip-components=1 -C "$2"; }
+            unpack ${shadercArchives.shaderc} "$out"
+            unpack ${shadercArchives.glslang} "$out/third_party/glslang"
+            unpack ${shadercArchives.spirv-tools} "$out/third_party/spirv-tools"
+            unpack ${shadercArchives.spirv-headers} "$out/third_party/spirv-headers"
+          '';
+        in {
+          version = "630552ef";
+          inherit src;
+          nativeBuildInputs = (prev.lib.filter (
+            p: !(prev.lib.hasInfix "node" (p.name or "")) && !(prev.lib.hasInfix "npm" (p.name or ""))
+          ) (old.nativeBuildInputs or [])) ++ [ prev.python3 ];
+          cmakeFlags = (old.cmakeFlags or []) ++ [
+            "-DLLAMA_SERVER_BUILD_FRONTEND=OFF"
+            "-DLLAMA_BUILD_NUMBER=13450"
+            "-DGGML_VULKAN_SHADERC_SOURCE_DIR=${shadercSources}"
+          ];
+          preConfigure = "";
+          npmDeps = null;
+          # freeweights: runtime refusal-direction projection (--decensor), zero weight edits
+          postPatch = "" + ''
+            cp ${../../overlays/freeweights/src/decensor.h} common/decensor.h
+            cp ${../../overlays/freeweights/src/decensor.cpp} common/decensor.cpp
+            cp ${../../overlays/freeweights/tests/test-cvec-project.cpp} tests/test-cvec-project.cpp
+            patch -p1 -i ${../../overlays/freeweights/patches/upstream-llama-cpp.patch}
+          '';
+          doCheck = false;
+        });
     })
   ];
   systemd.services.supermicro-fan-control = {

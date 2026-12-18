@@ -4,7 +4,7 @@
 {
   home-manager.users.tau = { ... }: {
     home.packages = with pkgs; [
-      prismlauncher
+      (prismlauncher.override { jdks = [ jdk21 ]; })
     ];
   };
 }

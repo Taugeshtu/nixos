@@ -41,7 +41,7 @@
     };
     ninfer = {
       url = "github:Taugeshtu/ninfer-v100";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.url = "github:NixOS/nixpkgs/6774f7bc253789b113a4f39285dc0fa100abeacc";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     my-system = {

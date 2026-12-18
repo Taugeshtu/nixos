@@ -1,9 +1,11 @@
 # Shared base — imported by every machine
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 {
   # --- Nix ---
   nixpkgs.config.allowUnfree = true;
+  documentation.doc.enable = false;
+  services.speechd.enable = lib.mkForce false;
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;

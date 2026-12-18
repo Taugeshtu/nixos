@@ -23,7 +23,6 @@
       freecad
       blender
       audacity
-      unityhub
       kdePackages.kdenlive
     ];
   };

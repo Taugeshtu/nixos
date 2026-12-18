@@ -114,7 +114,7 @@ in
     };
 
     # Systemd user services
-    systemd.user.services.touch-edge-glide = {
+    systemd.user.services.touch-edge-glide = lib.mkIf (config.networking.hostName != "tower") {
       Unit = {
         Description = "TouchEdgeGlide daemon";
         After = [ "graphical-session.target" ];
