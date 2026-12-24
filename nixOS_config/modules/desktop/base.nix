@@ -51,6 +51,7 @@ in
 {
   # --- System Desktop Integration ---
   programs.niri.enable = true;
+  xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = "gtk";
   environment.systemPackages = with pkgs; [
     xwayland-satellite
     xwayland

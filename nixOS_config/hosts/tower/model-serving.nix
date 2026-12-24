@@ -1,5 +1,9 @@
 { config, pkgs, lib, inputs, ... }:
 
+# Port convention:
+# - 8080: Radeon VII hogs (services taking majority of VII VRAM)
+# - 8081: Tesla V100 hogs (services taking majority of V100 VRAM)
+# - 8082-8085: small fry
 {
   systemd.services."model-deepseekv4f-ram_vii" = {
     description = "Llama.cpp Server - DeepSeek V4 Flash Vision (Consultant)";
@@ -110,97 +114,8 @@
     };
   };
 
-  # Swift-Qwen3.8-27B (Q6_K) dormant fallback workhorse on V100
-  systemd.services."model-swift3.8-v100_llama" = {
-    description = "Llama.cpp Server - Swift-Qwen 3.8 27B Q6_K (Fallback Workhorse)";
-    after = [ "network.target" "nvidia-persistenced.service" ];
-    wants = [ "nvidia-persistenced.service" ];
-    unitConfig = {
-      ConditionPathExists = "/cache/models";
-    };
 
-    serviceConfig = {
-      Type = "simple";
-      User = "tau";
-      Group = "users";
-      Restart = "on-failure";
-      RestartSec = "10s";
-      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
-        "-m" "/cache/models/swift-qwen3.8-27b/ukisai_Swift-Qwen3.8-27b-Q6_K.gguf"
-        "--mmproj" "/cache/models/swift-qwen3.8-27b/mmproj-ukisai_Swift-Qwen3.8-27b-bf16.gguf"
-        "--host" "0.0.0.0"
-        "--port" "8081"
-        "-dev" "Vulkan1"
-        "-ngl" "99"
-        "-c" "220000"
-        "-ctk" "q8_0"
-        "-ctv" "q8_0"
-        "-t" "24"
-        "--no-warmup"
-        "--alias" "qwen"
-      ];
-    };
-  };
 
-  # Original Qwen 3.8 27B (Q5_K_XL) - dormant backup
-  systemd.services."model-qwen3.8og-v100" = {
-    description = "Llama.cpp Server - Original Qwen 3.8 27B Q5_K_XL (Dormant Backup)";
-    after = [ "network.target" "nvidia-persistenced.service" ];
-    wants = [ "nvidia-persistenced.service" ];
-    unitConfig = {
-      ConditionPathExists = "/cache/models";
-    };
-
-    serviceConfig = {
-      Type = "simple";
-      User = "tau";
-      Group = "users";
-      Restart = "on-failure";
-      RestartSec = "10s";
-      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
-        "-m" "/cache/models/qwen3.8-27b/Qwen3.8-27B-UD-Q5_K_XL.gguf"
-        "--host" "0.0.0.0"
-        "--port" "8081"
-        "-dev" "Vulkan1"
-        "-ngl" "99"
-        "-c" "8192"
-        "-t" "24"
-        "--no-warmup"
-        "--alias" "qwen-og"
-      ];
-    };
-  };
-
-  # Qwen3.8-27B-Turbo (IQ3_M) on Tesla V100 - lightweight workhorse
-  systemd.services."model-qwen3.8turbo-v100" = {
-    description = "Llama.cpp Server - Qwen 3.8 27B Turbo IQ3_M (V100 Workhorse)";
-    after = [ "network.target" "nvidia-persistenced.service" ];
-    wants = [ "nvidia-persistenced.service" ];
-    unitConfig = {
-      ConditionPathExists = "/cache/models";
-    };
-
-    serviceConfig = {
-      Type = "simple";
-      User = "tau";
-      Group = "users";
-      Restart = "on-failure";
-      RestartSec = "10s";
-      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
-        "-m" "/cache/models/Qwen3.8-27B-Turbo-IQ3_M.gguf"
-        "--host" "0.0.0.0"
-        "--port" "8081"
-        "-dev" "Vulkan1"
-        "-ngl" "99"
-        "-c" "220000"
-        "-ctk" "q8_0"
-        "-ctv" "q8_0"
-        "-t" "24"
-        "--no-warmup"
-        "--alias" "qwen-turbo"
-      ];
-    };
-  };
 
   # MiniCPM5-2B (Q4_K_M + DSpark) on Radeon VII - dormant option
   systemd.services."model-minicpm5-vii" = {
@@ -228,43 +143,6 @@
         "--port" "8082"
         "-c" "32768"
         "--alias" "minicpm"
-      ];
-    };
-  };
-
-  # Qwen4-35B-A3B (Q4_K_M + Vision + MTP) on Tesla V100
-  systemd.services."model-qwen4-v100" = {
-    description = "Llama.cpp Server - Qwen4 35B A3B Q4_K_M + Vision + MTP (V100)";
-    after = [ "network.target" "nvidia-persistenced.service" ];
-    wants = [ "nvidia-persistenced.service" ];
-    unitConfig = {
-      ConditionPathExists = "/cache/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-uncensored-Q4_K_M.gguf";
-    };
-
-    serviceConfig = {
-      Type = "simple";
-      User = "tau";
-      Group = "users";
-      Restart = "on-failure";
-      RestartSec = "10s";
-      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
-        "-m" "/cache/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-uncensored-Q4_K_M.gguf"
-        "--mmproj" "/cache/models/qwen4-35b-a3b-uncensored/mmproj-BF16.gguf"
-        "-md" "/cache/models/qwen4-35b-a3b-uncensored/mtp-Qwen4-35B-A3B-uncensored-Q8_0.gguf"
-        "--spec-type" "draft-mtp"
-        "--host" "0.0.0.0"
-        "--port" "8081"
-        "-dev" "Vulkan1"
-        "-ngl" "99"
-        "-devd" "Vulkan1"
-        "-ngld" "99"
-        "-lzm" "auto"
-        "-c" "262144" # 256k context, q4_0 KV (Qwen4 native KV precision). If OOM on start, back off to 196608.
-        "-ctk" "q4_0"
-        "-ctv" "q4_0"
-        "-t" "24"
-        "--no-warmup"
-        "--alias" "qwen4"
       ];
     };
   };
@@ -297,6 +175,43 @@
         "-ngld" "99"
         "-lzm" "auto"
         "-c" "262144" # 256k context, q4_0 KV (Qwen4 native KV precision). If OOM on start, back off to 196608.
+        "-ctk" "q4_0"
+        "-ctv" "q4_0"
+        "-t" "24"
+        "--no-warmup"
+        "--alias" "qwen4-unbound"
+      ];
+    };
+  };
+
+  # Qwen4-35B-A3B-Unbound (Q4_K_M + Vision + MTP) on RAM + Radeon VII (16 MoE layers on VII, 25 on CPU)
+  systemd.services."model-qwen4-unbound-ram_vii" = {
+    description = "Llama.cpp Server - Qwen4 35B A3B Unbound Q4_K_M + Vision + MTP (RAM + Radeon VII)";
+    after = [ "network.target" ];
+    unitConfig = {
+      ConditionPathExists = "/cache/models/qwen4-35b-a3b-unbound/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf";
+    };
+
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server " + lib.escapeShellArgs [
+        "-m" "/cache/models/qwen4-35b-a3b-unbound/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf"
+        "--mmproj" "/cache/models/qwen4-35b-a3b-unbound/mmproj-BF16.gguf"
+        "-md" "/cache/models/qwen4-35b-a3b-unbound/MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf"
+        "--spec-type" "draft-mtp"
+        "--host" "0.0.0.0"
+        "--port" "8080"
+        "-dev" "Vulkan0"
+        "-ngl" "99"
+        "-ncmoe" "25"
+        "-devd" "Vulkan0"
+        "-ngld" "99"
+        "-lzm" "auto"
+        "-c" "262144"
         "-ctk" "q4_0"
         "-ctv" "q4_0"
         "-t" "24"
@@ -391,6 +306,78 @@
         "--cpu-strict" "1"
         "--no-warmup"
         "--alias" "nemochonk"
+      ];
+    };
+  };
+
+  # Muse-Glimmer-1.5-30B (NVFP4 + DFlash-2) sm_70 1CatRT Engine on Tesla V100 (315k ctx, int8 KV, ~1250 t/s PP, ~83 t/s TG)
+  systemd.services."model-muse-glimmer-1cat" = {
+    description = "1CatRT Server - Muse-Glimmer 1.5 30B NVFP4 + DFlash-2 (V100 SM70)";
+    after = [ "network.target" "nvidia-persistenced.service" ];
+    wants = [ "nvidia-persistenced.service" ];
+    unitConfig = {
+      ConditionPathExists = "/cache/models/muse-glimmer-1.5-30b-nvfp4";
+    };
+
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      Environment = [
+        "LD_LIBRARY_PATH=/cache/1catrt/build/cpp:/run/opengl-driver/lib"
+      ];
+      ExecStart = "/cache/1catrt/crates/target/release/onecat " + lib.escapeShellArgs [
+        "serve"
+        "--model" "/cache/models/muse-glimmer-1.5-30b-nvfp4"
+        "--dflash2-dir" "/cache/models/muse-glimmer-1.5-30b-assistant"
+        "--cache-dir" "/cache/1cat-packs"
+        "--tp" "1"
+        "--devices" "0"
+        "--kv-codec" "int8"
+        "--gpu-memory-util" "0.95"
+        "--max-concurrency" "1"
+        "--prefill-chunk" "2048"
+        "--served-name" "muse-glimmer"
+        "--host" "0.0.0.0"
+        "--port" "8081"
+      ];
+    };
+  };
+
+  # Muse-Glimmer-1.5-30B Uncensored (Bzzimmy NVFP4 + DFlash-2) sm_70 1CatRT Engine on Tesla V100
+  systemd.services."model-muse-glimmer-uncensored-1cat" = {
+    description = "1CatRT Server - Muse-Glimmer 1.5 30B Uncensored NVFP4 + DFlash-2 (V100 SM70)";
+    after = [ "network.target" "nvidia-persistenced.service" ];
+    wants = [ "nvidia-persistenced.service" ];
+    unitConfig = {
+      ConditionPathExists = "/cache/models/muse-glimmer-1.5-30b-nvfp4-uncensored";
+    };
+
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      Environment = [
+        "LD_LIBRARY_PATH=/cache/1catrt/build/cpp:/run/opengl-driver/lib"
+      ];
+      ExecStart = "/cache/1catrt/crates/target/release/onecat " + lib.escapeShellArgs [
+        "serve"
+        "--model" "/cache/models/muse-glimmer-1.5-30b-nvfp4-uncensored"
+        "--dflash2-dir" "/cache/models/muse-glimmer-1.5-30b-assistant"
+        "--cache-dir" "/cache/1cat-packs"
+        "--tp" "1"
+        "--devices" "0"
+        "--kv-codec" "int8"
+        "--gpu-memory-util" "0.95"
+        "--max-concurrency" "1"
+        "--prefill-chunk" "2048"
+        "--served-name" "muse-glimmer-uncensored"
+        "--host" "0.0.0.0"
+        "--port" "8081"
       ];
     };
   };

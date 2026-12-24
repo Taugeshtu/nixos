@@ -1,6 +1,24 @@
 { pkgs, ... }:
 
+let
+  loadSshKey = pkgs.writeShellScriptBin "load-ssh-key" ''
+    if [ -z "''${SSH_AUTH_SOCK:-}" ] && [ -S "/run/user/$(id -u)/gcr/ssh" ]; then
+      export SSH_AUTH_SOCK="/run/user/$(id -u)/gcr/ssh"
+    fi
+    echo "=== Loading SSH Key ==="
+    exec ${pkgs.openssh}/bin/ssh-add "$HOME/.ssh/id_ed25519"
+  '';
+in
 {
+  environment.systemPackages = [ loadSshKey ];
+
+  # Expose gcr-ssh-agent to SSH login shells (codex, slate, tower)
+  environment.shellInit = ''
+    if [ -z "''${SSH_AUTH_SOCK:-}" ] && [ -S "/run/user/$(id -u)/gcr/ssh" ]; then
+      export SSH_AUTH_SOCK="/run/user/$(id -u)/gcr/ssh"
+    fi
+  '';
+
   # Tailscale client daemon
   services.tailscale = {
     enable = true;

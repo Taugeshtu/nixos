@@ -111,14 +111,14 @@
     pkgs.python3Packages.huggingface-hub
   ];
 
-  # --- AI Inference: Pin llama.cpp to master 630552ef (Mistral 5 / NemoChonk + MoE GPU cache & pipelined O_DIRECT SSD offloading) ---
+  # --- AI Inference: Pin llama.cpp to master b13698 (Hy4.1-flash + MoE mmap prefetch skip + Muse parser fix + DFlash-2) ---
   nixpkgs.overlays = [
     (final: prev: {
       llama-cpp-vulkan = prev.llama-cpp-vulkan.overrideAttrs (old:
         let
           src = fetchTarball {
-            url = "https://github.com/ggml-org/llama.cpp/archive/630552ef9d2c990b88a8fd75d34595082f6970ea.tar.gz";
-            sha256 = "sha256-l2LdWWTCviX/+8+xVJp9Ud5x7Yn12y2PPYeWdWTdy90=";
+            url = "https://github.com/ggml-org/llama.cpp/archive/38eff1303a14f3a2e8fd0f8a3258622b5d633299.tar.gz";
+            sha256 = "sha256-o+WRVcfGjn098jG3sGlMovdhJdHw5HSEGfpdh7voA9E=";
           };
           shadercArchives = prev.lib.mapAttrs (_: s: prev.fetchurl s) (
             prev.lib.importJSON "${src}/ggml/src/ggml-vulkan/cmake/shaderc/sources.json"
@@ -131,25 +131,18 @@
             unpack ${shadercArchives.spirv-headers} "$out/third_party/spirv-headers"
           '';
         in {
-          version = "630552ef";
+          version = "b13698";
           inherit src;
           nativeBuildInputs = (prev.lib.filter (
             p: !(prev.lib.hasInfix "node" (p.name or "")) && !(prev.lib.hasInfix "npm" (p.name or ""))
           ) (old.nativeBuildInputs or [])) ++ [ prev.python3 ];
           cmakeFlags = (old.cmakeFlags or []) ++ [
             "-DLLAMA_SERVER_BUILD_FRONTEND=OFF"
-            "-DLLAMA_BUILD_NUMBER=13450"
+            "-DLLAMA_BUILD_NUMBER=13698"
             "-DGGML_VULKAN_SHADERC_SOURCE_DIR=${shadercSources}"
           ];
           preConfigure = "";
           npmDeps = null;
-          # freeweights: runtime refusal-direction projection (--decensor), zero weight edits
-          postPatch = "" + ''
-            cp ${../../overlays/freeweights/src/decensor.h} common/decensor.h
-            cp ${../../overlays/freeweights/src/decensor.cpp} common/decensor.cpp
-            cp ${../../overlays/freeweights/tests/test-cvec-project.cpp} tests/test-cvec-project.cpp
-            patch -p1 -i ${../../overlays/freeweights/patches/upstream-llama-cpp.patch}
-          '';
           doCheck = false;
         });
     })
@@ -242,6 +235,35 @@
         "-R" "127.0.0.1:3000:127.0.0.1:3000"
         "tau@13.140.157.81"
       ];
+    };
+  };
+
+  # --- Exo Memories Grabber ---
+  systemd.services.exo-memories-grabber = {
+    description = "Gather aged agy chats from Tower and Codex into Brog _archive/source-*";
+    enable = true;
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    path = [ pkgs.openssh ];
+    environment = {
+      SSH_AUTH_SOCK = "/run/user/1000/gcr/ssh";
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      User = "tau";
+      Group = "users";
+      ExecStart = "${pkgs.python3}/bin/python3 /home/tau/10_PROJECTS/Brog/scripts/exo_memories_grabber.py --run";
+    };
+  };
+
+  systemd.timers.exo-memories-grabber = {
+    description = "Run exo_memories_grabber every 7 hours";
+    enable = true;
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "15m";
+      OnUnitActiveSec = "7h";
+      Persistent = true;
     };
   };
 
