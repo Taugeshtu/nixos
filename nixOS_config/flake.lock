@@ -16,6 +16,43 @@
         "type": "github"
       }
     },
+    "crunchie-apps": {
+      "inputs": {
+        "crunchie-core": "crunchie-core",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798147160,
+        "narHash": "sha256-XQWkyKXEjuJieOPZGcWa92KziKqrDaQSflpj6at50xY=",
+        "owner": "Taugeshtu",
+        "repo": "crunchie-apps",
+        "rev": "e55fd79d619d500366d4249e1fab1c0576a7aec6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Taugeshtu",
+        "repo": "crunchie-apps",
+        "type": "github"
+      }
+    },
+    "crunchie-core": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1779458294,
+        "narHash": "sha256-lktMBdo7KcTdYW2D348CmZ9DKQ0VuPL4pS7JLeHkGw0=",
+        "owner": "Taugeshtu",
+        "repo": "crunchie-core",
+        "rev": "6063a1aa5745f9f0f8642db724612ccab5804d1d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Taugeshtu",
+        "repo": "crunchie-core",
+        "type": "github"
+      }
+    },
     "current": {
       "inputs": {
         "nixpkgs": [
@@ -235,6 +272,7 @@
     "root": {
       "inputs": {
         "bt-ghost-note": "bt-ghost-note",
+        "crunchie-apps": "crunchie-apps",
         "current": "current",
         "disko": "disko",
         "home-manager": "home-manager",

@@ -39,6 +39,10 @@
       url = "github:Taugeshtu/lsp-broker";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    crunchie-apps = {
+      url = "github:Taugeshtu/crunchie-apps";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     ninfer = {
       url = "github:Taugeshtu/ninfer-v100";
       inputs.nixpkgs.url = "github:NixOS/nixpkgs/6774f7bc253789b113a4f39285dc0fa100abeacc";

@@ -45,6 +45,8 @@ EOF
   wlsunsetFork = pkgs.wlsunset.overrideAttrs (_old: {
     src = inputs.wlsunset;
   });
+
+  crunchiePadPkg = inputs.crunchie-apps.packages.${pkgs.system}.default;
 in
 {
   # --- System Desktop Integration ---
@@ -167,6 +169,7 @@ in
       mpv
       lite-xl
       btGhostNotePkg
+      crunchiePadPkg
       sox
       libnotify
       wl-clipboard
