@@ -38,7 +38,22 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    wireplumber.enable = true;
+    wireplumber = {
+      enable = true;
+      extraConfig."99-libcamera-idle" = {
+        "monitor.libcamera.rules" = [
+          {
+            matches = [ { "node.name" = "~libcamera_input.*"; } ];
+            actions = {
+              update-props = {
+                "node.pause-on-idle" = true;
+                "session.suspend-timeout-seconds" = 0.01;
+              };
+            };
+          }
+        ];
+      };
+    };
   };
 
   # --- Slate Specific Packages (Virtual Keeb, Camera tools, Screen Rotation) ---
@@ -51,7 +66,7 @@
 
   # --- IPU3 Libcamera Tuning & Calibration ---
   environment.sessionVariables = {
-    LIBCAMERA_IPA_TUNING_DIR = "/etc/libcamera/ipa";
+    LIBCAMERA_IPA_CONFIG_PATH = "/etc/libcamera/ipa";
   };
   environment.etc = {
     "libcamera/ipa/ipu3/ov8865.yaml".source = ./libcamera/ov8865.yaml;
