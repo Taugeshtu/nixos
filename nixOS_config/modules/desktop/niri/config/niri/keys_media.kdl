@@ -13,5 +13,5 @@ binds {
     XF86AudioNext        allow-when-locked=true { spawn-sh "swayosd-client --playerctl next"; }
 
     XF86MonBrightnessUp allow-when-locked=true { spawn-sh "swayosd-client --brightness +10"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn-sh "swayosd-client --brightness -2"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn-sh "swayosd-client --min-brightness 1 --brightness -2"; }
 }
