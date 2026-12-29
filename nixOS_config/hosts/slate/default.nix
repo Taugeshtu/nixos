@@ -93,6 +93,10 @@
     openFirewall = true;
   };
 
+  systemd.tmpfiles.rules = [
+    "d /cache/rclone 0755 tau users - -"
+  ];
+
   # --- VFS Mounts from Tower ---
   # Slate is read-mostly: all of 10_PROJECTS (active + _archive) comes off Tower.
   # VFS cache lives in disko's @cache subvol (/cache), not @home.
@@ -106,7 +110,7 @@
       serviceConfig = {
         Type = "simple";
         ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/${mount}";
-        ExecStart = "${pkgs.rclone}/bin/rclone mount ${remote} %h/${mount} --allow-other --cache-dir /cache/rclone --vfs-cache-mode full --vfs-cache-max-size 15G --vfs-cache-max-age 48h --dir-cache-time 30m";
+        ExecStart = "${pkgs.rclone}/bin/rclone mount ${remote} %h/${mount} --allow-other --allow-non-empty --cache-dir /cache/rclone --vfs-cache-mode full --vfs-cache-max-size 15G --vfs-cache-max-age 48h --dir-cache-time 30m";
         ExecStop = "/run/wrappers/bin/fusermount3 -u %h/${mount}";
         Restart = "on-failure";
         RestartSec = "10s";

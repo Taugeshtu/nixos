@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Waybar module: fleet sync health from .fleet-<host>.json in 00_INGRESS."""
-import glob
+"""Waybar module: fleet sync staleness from 00_INGRESS/.fleet-<host>.json.
+
+Renders one horizontal row of Pango-colored cells (T C S). Tooltip gives
+last-synced age per host.
+"""
 import json
 import os
 import time
 
-EXPECTED = ("tower", "codex", "slate")
 WARN_SEC = 5 * 60
 STALE_SEC = 60 * 60
+HOSTS = (("tower", "T"), ("codex", "C"), ("slate", "S"))
+COLORS = {"ok": "#05996b", "warn": "#bd852b", "bad": "#f53c3c"}
 
 
 def age_str(seconds):
@@ -23,53 +27,36 @@ def age_str(seconds):
 def main():
     now = time.time()
     ingress = os.path.expanduser("~/00_INGRESS")
-    states = {}
+    cells = []
     lines = []
 
-    for host in EXPECTED:
+    for host, letter in HOSTS:
         path = os.path.join(ingress, f".fleet-{host}.json")
+        age = None
         try:
             with open(path) as f:
                 data = json.load(f)
             age = max(0, now - float(data.get("ts", 0)))
-            sessions = data.get("sessions", "")
-            bad = any(
-                ("Watching" not in part) or (int(part.rsplit("/", 1)[-1]) > 0)
-                for part in sessions.split()
-                if part
-            )
+        except (OSError, ValueError):
+            pass
+
+        if age is None:
+            state = "bad"
+            lines.append(f"{host}: no heartbeat")
+        else:
             if age > STALE_SEC:
                 state = "bad"
-            elif age > WARN_SEC or bad:
+            elif age > WARN_SEC:
                 state = "warn"
             else:
                 state = "ok"
-            states[host] = (state, age)
-            mark = {"ok": "ok", "warn": "WARN", "bad": "STALE"}[state]
-            lines.append(f"{host}: {mark} ({age_str(age)} ago) {sessions.strip()}")
-        except (OSError, ValueError):
-            states[host] = ("bad", None)
-            lines.append(f"{host}: NO HEARTBEAT")
+            lines.append(f"{host}: last synced {age_str(age)} ago")
 
-    worst = "ok"
-    for state, _ in states.values():
-        if state == "bad":
-            worst = "bad"
-            break
-        if state == "warn":
-            worst = "warn"
-
-    if worst == "ok":
-        text = "sync ok"
-    else:
-        offenders = [f"{h} {age_str(a) if a is not None else '?'}"
-                     for h, (s, a) in states.items() if s == worst]
-        text = f"sync {'!' if worst == 'warn' else 'x'} {', '.join(offenders)}"
+        cells.append(f'<span background="{COLORS[state]}"> {letter} </span>')
 
     print(json.dumps({
-        "text": text,
+        "text": "".join(cells),
         "tooltip": "\n".join(lines),
-        "class": worst,
     }))
 
 

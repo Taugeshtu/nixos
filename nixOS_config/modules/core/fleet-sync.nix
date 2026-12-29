@@ -14,15 +14,14 @@ let
 
     HOST="${config.networking.hostName}"
     NOW="$(date +%s)"
-    SESSIONS="$(mutagen sync list --template '{{range .}}{{.Name}}={{.Status}}/{{len .Conflicts}} {{end}}')"
 
-    printf '{"host":"%s","ts":%s,"sessions":"%s"}\n' \
-      "$HOST" "$NOW" "$SESSIONS" > "$HOME/00_INGRESS/.fleet-$HOST.json"
+    printf '{"host":"%s","ts":%s}\n' "$HOST" "$NOW" > "$HOME/00_INGRESS/.fleet-$HOST.json"
   '';
 in
 {
   systemd.user.services.fleet-heartbeat = {
     description = "Write fleet sync heartbeat into 00_INGRESS";
+    path = [ pkgs.bash pkgs.coreutils ];
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${pkgs.bash}/bin/bash ${heartbeat}";

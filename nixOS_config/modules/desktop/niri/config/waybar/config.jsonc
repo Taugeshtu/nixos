@@ -219,6 +219,9 @@
     },
     "custom/fleet-sync": {
         "exec": "python3 ~/.config/waybar/scripts/fleet-sync.py",
+        "return-type": "json",
+        "format": "{text}",
+        "escape": false,
         "interval": 15,
         "on-click": "sh -c 'command -v mutagui >/dev/null && mutagui || foot -e mutagen sync list --long'",
         "tooltip": true
