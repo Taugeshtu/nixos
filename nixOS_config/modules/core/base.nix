@@ -2,6 +2,10 @@
 { pkgs, lib, ... }:
 
 {
+  imports = [
+    ./fleet-sync.nix
+  ];
+
   # --- Nix ---
   nixpkgs.config.allowUnfree = true;
   documentation.doc.enable = false;

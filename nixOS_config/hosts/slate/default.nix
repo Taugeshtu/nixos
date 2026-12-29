@@ -94,6 +94,8 @@
   };
 
   # --- VFS Mounts from Tower ---
+  # Slate is read-mostly: all of 10_PROJECTS (active + _archive) comes off Tower.
+  # VFS cache lives in disko's @cache subvol (/cache), not @home.
   systemd.user.services = let
     mkRcloneMount = remote: mount: {
       description = "Rclone VFS mount for ${remote} to ${mount}";
@@ -104,7 +106,7 @@
       serviceConfig = {
         Type = "simple";
         ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/${mount}";
-        ExecStart = "${pkgs.rclone}/bin/rclone mount ${remote} %h/${mount} --allow-other --vfs-cache-mode full --vfs-cache-max-size 10G --vfs-cache-max-age 48h --dir-cache-time 30m";
+        ExecStart = "${pkgs.rclone}/bin/rclone mount ${remote} %h/${mount} --allow-other --cache-dir /cache/rclone --vfs-cache-mode full --vfs-cache-max-size 15G --vfs-cache-max-age 48h --dir-cache-time 30m";
         ExecStop = "/run/wrappers/bin/fusermount3 -u %h/${mount}";
         Restart = "on-failure";
         RestartSec = "10s";
@@ -113,7 +115,7 @@
   in {
     rclone-mount-k = mkRcloneMount "tower:K" "K";
     rclone-mount-p = mkRcloneMount "tower:P" "P";
-    rclone-mount-archive = mkRcloneMount "tower:10_PROJECTS/_archive" "10_PROJECTS/_archive";
+    rclone-mount-projects = mkRcloneMount "tower:10_PROJECTS" "10_PROJECTS";
   };
 
   # --- Home Manager Integration ---
@@ -127,6 +129,7 @@
   ];
   home-manager.users.tau = { ... }: {
     imports = [ (import ../../home/tau/default.nix) ];
+    xdg.configFile."mutagen/projects/tower.yml".source = ./mutagen/tower.yml;
     xdg.configFile."niri/outputs.kdl".text = ''
       output "DSI-1" {
           scale 2.0

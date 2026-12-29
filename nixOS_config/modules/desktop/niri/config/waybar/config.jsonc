@@ -34,6 +34,7 @@
         // "cffi/niri-taskbar"
     ],
     "modules-right": [
+        "custom/fleet-sync",
         "niri/language"
     ],
     // Modules configuration
@@ -216,8 +217,14 @@
 			"hibernate": "systemctl hibernate"
 		}
     },
+    "custom/fleet-sync": {
+        "exec": "python3 ~/.config/waybar/scripts/fleet-sync.py",
+        "interval": 15,
+        "on-click": "sh -c 'command -v mutagui >/dev/null && mutagui || foot -e mutagen sync list --long'",
+        "tooltip": true
+    },
     "custom/battery-conservation": {
-        "exec": "grep -q '\\[Long_Life\\]' /sys/class/power_supply/BAT0/charge_types && echo '🔋' || echo '⚡'",
+        "exec": "~/.config/waybar/scripts/toggle-conservation.sh status",
         "interval": 100,
         "signal": 8,
         "on-click": "~/.config/waybar/scripts/toggle-conservation.sh",

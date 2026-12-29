@@ -1,0 +1,35 @@
+sync:
+  defaults:
+    watch:
+      mode: "force-poll"
+      pollingInterval: 10
+    symlink:
+      mode: "posix-raw"
+    ignore:
+      paths:
+        - "target"
+        - "cargo-target"
+        - "node_modules"
+        - "build"
+        - "bin"
+        - "dist"
+        - "out"
+        - ".gradle"
+        - "Library"
+        - "Temp"
+        - "Logs"
+        - "obj"
+        - "venv"
+        - ".venv"
+        - "__pycache__"
+        - "*.log"
+        - "tmp"
+        - ".DS_Store"
+
+  tower-ingress:
+    alpha: "/home/tau/00_INGRESS"
+    beta: "Tower:00_INGRESS"
+
+  tower-work:
+    alpha: "/home/tau/05_WORK"
+    beta: "Tower:05_WORK"
