@@ -5,6 +5,7 @@
     ./hardware.nix
     ./unlock.nix
     ./kiosk.nix
+    ./llm-engines.nix
     ./model-serving.nix
     ../../modules/core/base.nix
     ../../modules/core/mesh.nix
@@ -111,42 +112,6 @@
     pkgs.python3Packages.huggingface-hub
   ];
 
-  # --- AI Inference: Pin llama.cpp to master b13698 (Hy4.1-flash + MoE mmap prefetch skip + Muse parser fix + DFlash-2) ---
-  nixpkgs.overlays = [
-    (final: prev: {
-      llama-cpp-vulkan = prev.llama-cpp-vulkan.overrideAttrs (old:
-        let
-          src = fetchTarball {
-            url = "https://github.com/ggml-org/llama.cpp/archive/38eff1303a14f3a2e8fd0f8a3258622b5d633299.tar.gz";
-            sha256 = "sha256-o+WRVcfGjn098jG3sGlMovdhJdHw5HSEGfpdh7voA9E=";
-          };
-          shadercArchives = prev.lib.mapAttrs (_: s: prev.fetchurl s) (
-            prev.lib.importJSON "${src}/ggml/src/ggml-vulkan/cmake/shaderc/sources.json"
-          );
-          shadercSources = prev.runCommand "ggml-vulkan-shaderc-sources" { } ''
-            unpack() { mkdir -p "$2"; tar -xzf "$1" --strip-components=1 -C "$2"; }
-            unpack ${shadercArchives.shaderc} "$out"
-            unpack ${shadercArchives.glslang} "$out/third_party/glslang"
-            unpack ${shadercArchives.spirv-tools} "$out/third_party/spirv-tools"
-            unpack ${shadercArchives.spirv-headers} "$out/third_party/spirv-headers"
-          '';
-        in {
-          version = "b13698";
-          inherit src;
-          nativeBuildInputs = (prev.lib.filter (
-            p: !(prev.lib.hasInfix "node" (p.name or "")) && !(prev.lib.hasInfix "npm" (p.name or ""))
-          ) (old.nativeBuildInputs or [])) ++ [ prev.python3 ];
-          cmakeFlags = (old.cmakeFlags or []) ++ [
-            "-DLLAMA_SERVER_BUILD_FRONTEND=OFF"
-            "-DLLAMA_BUILD_NUMBER=13698"
-            "-DGGML_VULKAN_SHADERC_SOURCE_DIR=${shadercSources}"
-          ];
-          preConfigure = "";
-          npmDeps = null;
-          doCheck = false;
-        });
-    })
-  ];
   systemd.services.supermicro-fan-control = {
     description = "Dynamic Dual-Zone Fan Control (CPU Zone 1, GPU Zone 0)";
     wantedBy = [ "multi-user.target" ];
