@@ -60,7 +60,7 @@ let
     if [ -e "$SILLY_DEV" ] && [ -f "$SILLY_KEY" ]; then
       if [ ! -e "$SILLY_MAPPER" ]; then
         echo "=== Opening Silly Cache LUKS ==="
-        ${pkgs.cryptsetup}/bin/cryptsetup open "$SILLY_DEV" silly_cache --key-file "$SILLY_KEY"
+        ${pkgs.cryptsetup}/bin/cryptsetup open --allow-discards "$SILLY_DEV" silly_cache --key-file "$SILLY_KEY"
       fi
       if ! ${pkgs.util-linux}/bin/mountpoint -q /cache; then
         ${pkgs.coreutils}/bin/mkdir -p /cache

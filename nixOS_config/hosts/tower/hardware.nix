@@ -17,6 +17,11 @@
 
   # --- Hardware Udev & Permissions ---
   hardware.uinput.enable = true;
+  services.udev.extraRules = ''
+    # Use none I/O scheduler on NVMe drives (zen kernel defaults to kyber)
+    ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="nvme*n*", ATTR{queue/scheduler}="none"
+  '';
+  services.fstrim.enable = true;
 
   # --- CPU microcode & Firmware ---
   hardware.cpu.amd.updateMicrocode =

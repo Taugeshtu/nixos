@@ -34,6 +34,7 @@
   boot.kernelParams = [
     "fbcon=rotate:3"
     "transparent_hugepage=always"
+    "iommu=pt"
   ];
 
   # --- Memory & Swap ---
