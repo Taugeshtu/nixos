@@ -4,6 +4,7 @@
   imports = [
     ./hardware.nix
     ./unlock.nix
+    ./warehouse-backup.nix
     ./kiosk.nix
     ./llm-engines.nix
     ./model-serving.nix

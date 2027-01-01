@@ -73,6 +73,14 @@ let
       ${pkgs.coreutils}/bin/chown tau:users /cache
     fi
 
+    # 3b. Open Warehouse HDD LUKS mapping (leave unmounted; backup timer mounts on demand)
+    WAREHOUSE_DEV="/dev/disk/by-label/WAREHOUSE_LUKS"
+    WAREHOUSE_KEY="/home/tau/.secrets/warehouse.key"
+    if [ -e "$WAREHOUSE_DEV" ] && [ -f "$WAREHOUSE_KEY" ] && [ ! -e /dev/mapper/warehouse ]; then
+      echo "=== Opening Warehouse LUKS ==="
+      ${pkgs.cryptsetup}/bin/cryptsetup open "$WAREHOUSE_DEV" warehouse --key-file "$WAREHOUSE_KEY" || true
+    fi
+
     # 4. Ensure /cache/tmp exists and is accessible to nixbld
     ${pkgs.coreutils}/bin/mkdir -p /cache/tmp
     ${pkgs.coreutils}/bin/chmod 1777 /cache/tmp
