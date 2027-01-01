@@ -206,6 +206,63 @@
     };
   };
 
+  # --- Monero P2Pool Stratum Tunnel & Low-Priority XMRig ---
+  systemd.services.p2pool-tunnel = {
+    description = "SSH Local Forward for Orbital P2Pool Stratum (3333)";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    unitConfig.ConditionPathExists = "/home/tau/.ssh/id_ed25519_tunnel";
+    serviceConfig = {
+      Type = "simple";
+      User = "tau";
+      Group = "users";
+      Restart = "always";
+      RestartSec = "10s";
+      ExecStart = "${pkgs.openssh}/bin/ssh -N -T " + lib.escapeShellArgs [
+        "-o" "ServerAliveInterval=30"
+        "-o" "ServerAliveCountMax=3"
+        "-o" "ExitOnForwardFailure=yes"
+        "-o" "StrictHostKeyChecking=accept-new"
+        "-i" "/home/tau/.ssh/id_ed25519_tunnel"
+        "-L" "127.0.0.1:3333:127.0.0.1:3333"
+        "tau@13.140.157.81"
+      ];
+    };
+  };
+
+  boot.kernel.sysctl."vm.nr_hugepages" = 1280;
+  services.xmrig = {
+    enable = true;
+    settings = {
+      autosave = false;
+      cpu = {
+        enabled = true;
+        huge-pages = true;
+        max-threads-hint = 92; # 44 threads on 7402 (48T), auto-scales on 7F52 (32T)
+      };
+      opencl = false;
+      cuda = false;
+      pools = [{
+        url = "127.0.0.1:3333";
+        user = "tower";
+        pass = "x";
+        algo = "rx/0";
+        keepalive = true;
+        tls = false;
+      }];
+    };
+  };
+  systemd.services.xmrig = {
+    after = [ "p2pool-tunnel.service" ];
+    wants = [ "p2pool-tunnel.service" ];
+    serviceConfig = {
+      CPUSchedulingPolicy = "idle";
+      Nice = 19;
+      CPUWeight = 1;
+    };
+  };
+
   # --- Exo Memories Grabber ---
   systemd.services.exo-memories-grabber = {
     description = "Gather aged agy chats from Tower and Codex into Brog _archive/source-*";

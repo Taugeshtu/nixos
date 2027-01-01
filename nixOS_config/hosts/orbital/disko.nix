@@ -46,6 +46,10 @@
                     mountpoint = "/var/log";
                     mountOptions = [ "subvol=@var_log" ];
                   };
+                  "@cache" = {
+                    mountpoint = "/cache";
+                    mountOptions = [ "subvol=@cache" "noatime" ];
+                  };
                 };
               };
             };

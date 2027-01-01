@@ -48,7 +48,7 @@
   # --- Firewall ---
   networking.firewall = {
     enable = true;
-    allowedTCPPorts = [ 22 80 443 ];
+    allowedTCPPorts = [ 22 80 443 18080 37888 ];
     allowedUDPPorts = [ 3478 41641 ];
   };
 
@@ -74,7 +74,7 @@
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP0YP/FMOt54WpTqdtX3tPGH5mqLUIZ1lELICQEpf57M tau@codex"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL3gJE12NzJzJ/asmixzkL0MqVbeJ5+To1SpOUgownO7 tau@tower"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKEQ7fhPpYcsefn3G/ohpEzQH9Vg+nepD8nB6g4i3uBZ tau@slate"
-      ''restrict,port-forwarding,command="/bin/false" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKo9va0kmcOGDZWN9wQdRvFVr4f2cOGONvi7gsC7wwyz brog-tunnel@tower''
+      ''restrict,port-forwarding,permitopen="127.0.0.1:3333",command="/bin/false" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKo9va0kmcOGDZWN9wQdRvFVr4f2cOGONvi7gsC7wwyz brog-tunnel@tower''
     ];
   };
 
@@ -89,6 +89,9 @@
 
   systemd.tmpfiles.rules = [
     "d /srv/tau.games 0755 tau users -"
+    "d /cache/monero 0750 monero monero -"
+    "h /cache/monero - - - - +C"
+    "d /cache/p2pool 0750 p2pool p2pool -"
   ];
 
   virtualisation.oci-containers = {
@@ -157,6 +160,79 @@
   services.tailscale = {
     enable = true;
     openFirewall = true;
+  };
+
+  # --- Monero Pruned Node (P2P on WAN, RPC/ZMQ on localhost only) ---
+  services.monero = {
+    enable = true;
+    dataDir = "/cache/monero";
+    prune = true;
+    limits = {
+      upload = 512;
+      download = 2048;
+      threads = 2;
+    };
+    rpc = {
+      address = "127.0.0.1";
+      port = 18081;
+    };
+    extraConfig = ''
+      zmq-pub=tcp://127.0.0.1:18083
+      in-peers=16
+      out-peers=12
+      no-igd=1
+      disable-dns-checkpoints=1
+      enable-dns-blocklist=1
+    '';
+  };
+  systemd.services.monero = {
+    unitConfig.RequiresMountsFor = "/cache";
+    serviceConfig = {
+      CPUQuota = "150%";
+      IOWeight = 50;
+    };
+  };
+
+  # --- P2Pool Mini (P2P on WAN 37888, Stratum on localhost 3333 only) ---
+  users.users.p2pool = { isSystemUser = true; group = "p2pool"; };
+  users.groups.p2pool = { };
+  systemd.services.p2pool = {
+    description = "P2Pool Mini (Monero decentralized pool)";
+    after = [ "network.target" "monero.service" ];
+    wants = [ "monero.service" ];
+    wantedBy = [ "multi-user.target" ];
+    unitConfig.RequiresMountsFor = "/cache";
+    serviceConfig = {
+      User = "p2pool";
+      Group = "p2pool";
+      WorkingDirectory = "/cache/p2pool";
+      ReadWritePaths = [ "/cache/p2pool" ];
+      ExecStart = lib.concatStringsSep " " [
+        "${lib.getExe pkgs.p2pool}"
+        "--mini --light-mode --no-igd --no-stratum-http --no-log-file --no-color"
+        "--host 127.0.0.1 --rpc-port 18081 --zmq-port 18083"
+        "--p2p 0.0.0.0:37888 --stratum 127.0.0.1:3333"
+        "--in-peers 16 --out-peers 10 --data-dir /cache/p2pool"
+        "--wallet 46i92zokf8uTZfB8aCAGiRJM4Qm8cqNZp9nG4xCbYgvaPixKLYARPTKQmenVysn4m1MSYk14MFA2HZUmVks7p4eWTRTyKsm"
+      ];
+      Restart = "always";
+      RestartSec = "10s";
+      CPUQuota = "100%";
+      IOWeight = 50;
+      NoNewPrivileges = true;
+      PrivateDevices = true;
+      PrivateTmp = true;
+      PrivateUsers = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      CapabilityBoundingSet = "";
+      RestrictNamespaces = true;
+      RestrictAddressFamilies = [ "AF_INET" "AF_INET6" ];
+      SystemCallFilter = "@system-service";
+    };
   };
 
   # --- Server Memory & Hygiene ---
