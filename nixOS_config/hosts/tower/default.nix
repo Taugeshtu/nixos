@@ -8,6 +8,7 @@
     ./kiosk.nix
     ./llm-engines.nix
     ./model-serving.nix
+    ./qos.nix
     ../../modules/core/base.nix
     ../../modules/core/mesh.nix
     ../../modules/core/users.nix
