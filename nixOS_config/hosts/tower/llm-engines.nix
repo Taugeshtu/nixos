@@ -142,7 +142,7 @@ in {
       llama_cuda = "${pkgs.llama-cpp-cuda}/bin/llama-server";
       onecat = "/cache/1catrt/crates/target/release/onecat";
       chonk_llama = "/cache/chonk/llama_src/build/bin/llama-server";
-      ninfer_serve = "${ninferAll}/bin/ninfer-serve";
+      ninfer_serve = "${ninferAll}/ninfer-serve";
     };
 
     tower.llmEngineEnv = {

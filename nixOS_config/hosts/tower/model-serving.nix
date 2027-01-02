@@ -438,13 +438,13 @@ in {
     };
   };
 
-  # Amuse-Glummer-30B-v1 (Q4_K_M imatrix + NVFP4 DFlash-2) on Tesla V100 via NInfer-all
+  # Amuse-Glummer-30B-v1 (Q4_K_M imatrix + vision + NVFP4 DFlash-2) on Tesla V100 via NInfer-all
   systemd.services."model-amuse-glummer-ninfer" = {
-    description = "NInfer-all Server - Amuse-Glummer 30B v1 Q4_K_M + DFlash-2 (V100 SM70)";
+    description = "NInfer-all Server - Amuse-Glummer 30B v1 Q4_K_M + Vision + DFlash-2 (V100 SM70)";
     after = [ "network.target" "nvidia-persistenced.service" ];
     wants = [ "nvidia-persistenced.service" ];
     unitConfig = {
-      ConditionPathExists = "/cache/models/amuse-glummer-30b-v1-ninfer/Amuse-Glummer-30B-v1-Q4_K_M-DFlash2.ninfer";
+      ConditionPathExists = "/cache/models/amuse-glummer-30b-v1-ninfer/Amuse-Glummer-30B-v1-Q4_K_M-DFlash2-vision.ninfer";
     };
 
     serviceConfig = {
@@ -455,13 +455,15 @@ in {
       RestartSec = "10s";
       Environment = engineEnv.ninfer_serve;
       ExecStart = "${engines.ninfer_serve} " + lib.escapeShellArgs [
-        "/cache/models/amuse-glummer-30b-v1-ninfer/Amuse-Glummer-30B-v1-Q4_K_M-DFlash2.ninfer"
+        "/cache/models/amuse-glummer-30b-v1-ninfer/Amuse-Glummer-30B-v1-Q4_K_M-DFlash2-vision.ninfer"
         "--cuda-backend" "12"
         "--device" "0"
-        "--max-context" "131072"
+        "--max-context" "716800"
         "--max-concurrency" "1"
         "--prefill-chunk" "2048"
         "--kv-dtype" "int8"
+        "--vision"
+        "--vision-residency" "resident"
         "--model-id" "amuse-glummer"
         "--host" "0.0.0.0"
         "--port" "8081"
